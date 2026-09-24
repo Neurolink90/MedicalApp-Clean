@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 from fastapi import FastAPI, Form, HTTPException, File, UploadFile, Request, Body, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, HTMLResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import stripe
 import firebase_admin
@@ -67,6 +67,20 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ── Android App Links verification ───────────────────────────────────────────
+@app.get("/.well-known/assetlinks.json")
+async def asset_links():
+    return JSONResponse(content=[{
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "com.daysman.health",
+            "sha256_cert_fingerprints": [
+                "67:ED:49:A3:2A:19:D0:02:16:6E:38:22:05:52:08:64:1A:0A:28:75:10:11:D4:82:75:76:1B:FB:3E:D0:8B:A3"
+            ]
+        }
+    }])
 
 # ── Auth Helper ───────────────────────────────────────────────────────────────
 bearer_scheme = HTTPBearer()
@@ -191,17 +205,74 @@ async def stripe_webhook(request: Request):
     return {"status": "received"}
 
 
-@app.get("/payment-success")
+@app.get("/payment-success", response_class=HTMLResponse)
 async def payment_success(session_id: str = ""):
-    return {
-        "message": "Payment successful! Open the Daysman app to access your subscription.",
-        "session_id": session_id,
-    }
+    logger.info(f"✅ Checkout session completed, session_id={session_id}")
+    return """<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment Successful — Daysman</title>
+<style>
+  body {
+    font-family: -apple-system, Roboto, Arial, sans-serif;
+    background: #2C5F6E;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 24px;
+    text-align: center;
+  }
+  h1 { font-size: 28px; margin-bottom: 12px; }
+  p { font-size: 18px; line-height: 1.5; max-width: 400px; }
+  .checkmark { font-size: 64px; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+  <div class="checkmark">&#10003;</div>
+  <h1>Payment Successful</h1>
+  <p>Your Daysman Personal subscription is now active.</p>
+  <p>You can close this window and return to the Daysman app.</p>
+</body>
+</html>"""
 
 
-@app.get("/payment-cancelled")
+@app.get("/payment-cancelled", response_class=HTMLResponse)
 async def payment_cancelled():
-    return {"message": "Payment cancelled. Return to the Daysman app to try again."}
+    return """<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment Cancelled — Daysman</title>
+<style>
+  body {
+    font-family: -apple-system, Roboto, Arial, sans-serif;
+    background: #2C5F6E;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 24px;
+    text-align: center;
+  }
+  h1 { font-size: 28px; margin-bottom: 12px; }
+  p { font-size: 18px; line-height: 1.5; max-width: 400px; }
+</style>
+</head>
+<body>
+  <h1>Payment Cancelled</h1>
+  <p>No charge was made. Return to the Daysman app to try again anytime.</p>
+</body>
+</html>"""
 
 
 # ── FCM Token ─────────────────────────────────────────────────────────────────
