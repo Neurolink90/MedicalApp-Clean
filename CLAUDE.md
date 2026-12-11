@@ -3,6 +3,7 @@
 Daysman is a personal medical-records app: patients upload documents, share them by
 QR code, track medications, book appointments, and see an audit trail.
 The repo started as "MediRecords Pro" and some files still use that name.
+Android package: `com.daysman.health`.
 
 ## Project state
 
@@ -11,21 +12,15 @@ checklist, Firestore schema, resolved bugs (do not reopen them) and the current 
 At the end of a session, update its "Last Updated", "Active Task" and checklist
 sections to match what was done.
 
-Parts of `PROJECT_STATE.md` and all of `AGENTS.md` are out of date. Where they disagree
-with the code, trust the code. Known differences:
-- The backend is FastAPI in `main.py` at the repo root, not `backend/main.py`.
-  It is not Flask, and there is no SQLite. `AGENTS.md` describes an older version.
-- The Android package is `com.daysman.health`, not `com.neurolink90.medirecords`.
-- `appointment_calendar_screen.dart`, `emergency_qr_screen.dart`,
-  `lightning_checkout_screen.dart` and `services/biometric_service.dart` already exist.
+If `PROJECT_STATE.md` disagrees with the code, trust the code and fix the notes.
 
 ## Stack
 
 - **App:** Flutter (Dart). The primary target is Android. Entry point is `lib/main.dart`.
 - **Auth / data:** Firebase Auth (email and password), Firestore, Firebase Storage,
   FCM push notifications.
-- **Backend:** FastAPI (Python 3.12) in `main.py`, deployed on Render from `main`.
-  URL: https://medicalapp-clean.onrender.com. It uses the Firebase Admin SDK and Stripe.
+- **Backend:** FastAPI (Python 3.12) in `main.py` at the repo root (not Flask, no SQLite),
+  deployed on Render from `main`. URL: https://api.daysman.health. It uses the Firebase Admin SDK and Stripe.
 - **Rules:** `firestore.rules` and `storage.rules`, configured in `firebase.json`.
 
 ## Commands
